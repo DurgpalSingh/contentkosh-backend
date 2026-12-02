@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { IUser } from '../dtos/auth.dto';
 import {
   createEmptyPdfTextHighlightSnapshot,
+  PdfTextHighlightJson,
   PdfTextHighlightSnapshot,
   validatePdfTextHighlightSnapshot,
 } from '../dtos/pdfTextHighlight.dto';
@@ -18,7 +19,7 @@ export class PdfTextHighlightService {
 
   async saveSnapshot(
     contentId: number,
-    value: unknown,
+    value: PdfTextHighlightJson,
     user: IUser
   ): Promise<PdfTextHighlightSnapshot> {
     const businessId = getContentBusinessId(user);

@@ -1,4 +1,7 @@
+import { Prisma } from '@prisma/client';
 import { BadRequestError } from '../errors/api.errors';
+
+export type PdfTextHighlightJson = Prisma.JsonValue;
 
 export type PdfTextHighlightSnapshot = {
   version: number;
@@ -14,69 +17,107 @@ const MAX_PAGE_NUMBER = 10000;
 const MAX_RANGES = 50000;
 const MAX_TEXT_OFFSET = 10000000;
 
-export function validatePdfTextHighlightSnapshot(value: unknown): PdfTextHighlightSnapshot {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+type PdfTextHighlightJsonObject = Prisma.JsonObject;
+type PdfTextHighlightSnapshotRule = (snapshot: PdfTextHighlightJsonObject) => boolean;
+
+const PDF_TEXT_HIGHLIGHT_SNAPSHOT_VALIDATION_RULES = new Map<string, PdfTextHighlightSnapshotRule>([
+  ['Unsupported PDF highlight snapshot', (snapshot) =>
+    snapshot.version !== PDF_TEXT_HIGHLIGHT_SNAPSHOT_VERSION],
+  ['PDF highlight snapshot contains too many pages', (snapshot) =>
+    isPdfTextHighlightJsonObject(snapshot.pages) && Object.keys(snapshot.pages).length > MAX_PAGE_NUMBER],
+]);
+
+function isPdfTextHighlightJsonObject(
+  value: PdfTextHighlightJson | undefined
+): value is PdfTextHighlightJsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isPdfTextHighlightJsonArray(value: PdfTextHighlightJson | undefined): value is Prisma.JsonArray {
+  return Array.isArray(value);
+}
+
+function isJsonInteger(jsonValue: PdfTextHighlightJson | undefined): jsonValue is number {
+  return typeof jsonValue === 'number' && Number.isInteger(jsonValue);
+}
+
+function isValidPdfTextHighlightRange(
+  rangeValue: PdfTextHighlightJson,
+  previousRangeEnd: number
+): rangeValue is { start: number; end: number } {
+  if (!isPdfTextHighlightJsonObject(rangeValue)) return false;
+  const { start, end } = rangeValue;
+  return isJsonInteger(start) &&
+    isJsonInteger(end) &&
+    start >= 0 &&
+    end > start &&
+    end <= MAX_TEXT_OFFSET &&
+    start >= previousRangeEnd;
+}
+
+function assertPdfTextHighlightSnapshotRules(snapshot: PdfTextHighlightJsonObject): void {
+  for (const [errorMessage, violatesRule] of PDF_TEXT_HIGHLIGHT_SNAPSHOT_VALIDATION_RULES) {
+    if (violatesRule(snapshot)) throw new BadRequestError(errorMessage);
+  }
+}
+
+function assertValidPdfTextHighlightSnapshot(
+  snapshotValue: PdfTextHighlightJson
+): asserts snapshotValue is PdfTextHighlightSnapshot {
+  if (!isPdfTextHighlightJsonObject(snapshotValue)) {
     throw new BadRequestError('Invalid PDF highlight snapshot');
   }
 
-  let serialized: string;
+  let serializedSnapshot: string | undefined;
   try {
-    serialized = JSON.stringify(value);
+    serializedSnapshot = JSON.stringify(snapshotValue);
   } catch {
     throw new BadRequestError('Invalid PDF highlight snapshot');
   }
-  if (Buffer.byteLength(serialized, 'utf8') > MAX_SNAPSHOT_BYTES) {
+  if (serializedSnapshot === undefined) {
+    throw new BadRequestError('Invalid PDF highlight snapshot');
+  }
+  if (Buffer.byteLength(serializedSnapshot, 'utf8') > MAX_SNAPSHOT_BYTES) {
     throw new BadRequestError('PDF highlight snapshot is too large');
   }
 
-  const snapshot = value as Partial<PdfTextHighlightSnapshot>;
-  if (
-    snapshot.version !== PDF_TEXT_HIGHLIGHT_SNAPSHOT_VERSION ||
-    !snapshot.pages ||
-    typeof snapshot.pages !== 'object' ||
-    Array.isArray(snapshot.pages)
-  ) {
+  assertPdfTextHighlightSnapshotRules(snapshotValue);
+  if (!isPdfTextHighlightJsonObject(snapshotValue.pages)) {
     throw new BadRequestError('Unsupported PDF highlight snapshot');
   }
 
-  const pageEntries = Object.entries(snapshot.pages);
-  if (pageEntries.length > MAX_PAGE_NUMBER) {
-    throw new BadRequestError('PDF highlight snapshot contains too many pages');
-  }
-
-  let rangeCount = 0;
-  for (const [pageNumber, page] of pageEntries) {
+  let totalRangeCount = 0;
+  for (const [pageNumberKey, pageSnapshot] of Object.entries(snapshotValue.pages)) {
     if (
-      !/^[1-9]\d*$/.test(pageNumber) ||
-      Number(pageNumber) > MAX_PAGE_NUMBER ||
-      !page ||
-      typeof page.textHash !== 'string' ||
-      !/^[a-f0-9]{1,8}$/i.test(page.textHash) ||
-      !Array.isArray(page.ranges)
+      !/^[1-9]\d*$/.test(pageNumberKey) ||
+      Number(pageNumberKey) > MAX_PAGE_NUMBER ||
+      !isPdfTextHighlightJsonObject(pageSnapshot) ||
+      typeof pageSnapshot.textHash !== 'string' ||
+      !/^[a-f0-9]{1,8}$/i.test(pageSnapshot.textHash) ||
+      !isPdfTextHighlightJsonArray(pageSnapshot.ranges)
     ) {
       throw new BadRequestError('Invalid PDF highlight page data');
     }
 
-    let previousEnd = -1;
-    for (const range of page.ranges) {
-      rangeCount += 1;
+    let previousRangeEnd = -1;
+    for (const highlightRange of pageSnapshot.ranges) {
+      totalRangeCount += 1;
       if (
-        rangeCount > MAX_RANGES ||
-        !range ||
-        !Number.isInteger(range.start) ||
-        !Number.isInteger(range.end) ||
-        range.start < 0 ||
-        range.end <= range.start ||
-        range.end > MAX_TEXT_OFFSET ||
-        range.start < previousEnd
+        totalRangeCount > MAX_RANGES ||
+        !isValidPdfTextHighlightRange(highlightRange, previousRangeEnd)
       ) {
         throw new BadRequestError('Invalid PDF highlight range data');
       }
-      previousEnd = range.end;
+      previousRangeEnd = highlightRange.end;
     }
   }
+}
 
-  return snapshot as PdfTextHighlightSnapshot;
+export function validatePdfTextHighlightSnapshot(
+  snapshotValue: PdfTextHighlightJson
+): PdfTextHighlightSnapshot {
+  assertValidPdfTextHighlightSnapshot(snapshotValue);
+  return snapshotValue;
 }
 
 export function createEmptyPdfTextHighlightSnapshot(): PdfTextHighlightSnapshot {
