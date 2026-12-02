@@ -39,6 +39,7 @@ describe('ContentService AI ingestion', () => {
       batchId: 3,
       uploadedBy: 10,
     });
+    (contentRepo.createContents as jest.Mock).mockResolvedValue([]);
   });
 
   it('creates PDF content immediately and starts agent processing in the background', async () => {
@@ -217,5 +218,88 @@ describe('ContentService AI ingestion', () => {
       ContentAgentUploadStatus.FAILED,
       'This course has no subjects to tag the content with',
     );
+  });
+
+  it('starts agent processing for PDFs created through the bulk upload endpoint', async () => {
+    (subjectRepo.findSubjectById as jest.Mock).mockResolvedValue({
+      id: 5,
+      courseId: 4,
+      status: 'ACTIVE',
+    });
+    (contentRepo.createContents as jest.Mock).mockResolvedValue([
+      {
+        id: 31,
+        title: 'Bulk PDF',
+        type: ContentType.PDF,
+        filePath: 'uploads/content/bulk-file.pdf',
+        fileSize: 100,
+        status: ContentStatus.ACTIVE,
+        batchId: 3,
+        subjectId: 5,
+        uploadedBy: 10,
+      },
+    ]);
+    aiKnowledgeBaseService.uploadPdfToKnowledgeBase.mockResolvedValue({ message: 'uploaded' });
+    const service = new ContentService(aiKnowledgeBaseService as any);
+
+    await service.createContentsBulk(3, {
+      items: [{
+        title: 'Bulk PDF',
+        type: ContentType.PDF,
+        filePath: 'uploads/content/bulk-file.pdf',
+        fileSize: 100,
+      }],
+      subjectId: 5,
+    }, user);
+
+    expect(contentRepo.createContents).toHaveBeenCalledWith(
+      [expect.objectContaining({ agentUploadStatus: ContentAgentUploadStatus.PENDING })],
+      1,
+    );
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(aiKnowledgeBaseService.uploadPdfToKnowledgeBase).toHaveBeenCalledWith({
+      filePath: 'uploads/content/bulk-file.pdf',
+      businessId: 1,
+      courseId: 4,
+      subjectId: 5,
+      contentType: ContentType.PDF,
+    });
+    expect(contentRepo.updateAgentUploadStatus).toHaveBeenCalledWith(
+      31,
+      1,
+      ContentAgentUploadStatus.SUCCEEDED,
+    );
+  });
+
+  it('does not send non-PDF files from bulk upload to the agent', async () => {
+    (contentRepo.createContents as jest.Mock).mockResolvedValue([
+      {
+        id: 32,
+        title: 'Document',
+        type: ContentType.DOC,
+        filePath: 'uploads/content/file.docx',
+        fileSize: 100,
+        status: ContentStatus.ACTIVE,
+        batchId: 3,
+        subjectId: null,
+        uploadedBy: 10,
+      },
+    ]);
+    const service = new ContentService(aiKnowledgeBaseService as any);
+
+    await service.createContentsBulk(3, {
+      items: [{
+        title: 'Document',
+        type: ContentType.DOC,
+        filePath: 'uploads/content/file.docx',
+        fileSize: 100,
+      }],
+    }, user);
+
+    expect(contentRepo.createContents).toHaveBeenCalledWith(
+      [expect.objectContaining({ agentUploadStatus: ContentAgentUploadStatus.NOT_APPLICABLE })],
+      1,
+    );
+    expect(aiKnowledgeBaseService.uploadPdfToKnowledgeBase).not.toHaveBeenCalled();
   });
 });

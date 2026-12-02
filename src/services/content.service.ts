@@ -134,12 +134,23 @@ export class ContentService {
       this.validateFilePath(item.filePath, item.type);
     }
 
+    const batchContext = await this.getBatchContext(batchId);
+    if (user.role !== UserRole.SUPERADMIN && batchContext.businessId !== user.businessId) {
+      throw new ForbiddenError('You do not have access to this batch');
+    }
+    if (data.subjectId !== undefined) {
+      await this.validateSubjectForBatch(batchId, data.subjectId, user);
+    }
+
     const createDataList: Prisma.ContentCreateInput[] = data.items.map((item) => ({
       title: item.title,
       type: item.type,
       filePath: item.filePath,
       fileSize: item.fileSize,
       status: data.status || ContentStatus.ACTIVE,
+      agentUploadStatus: item.type === ContentType.PDF
+        ? ContentAgentUploadStatus.PENDING
+        : ContentAgentUploadStatus.NOT_APPLICABLE,
       batch: {
         connect: { id: batchId }
       },
@@ -162,9 +173,29 @@ export class ContentService {
       userId: user.id,
       subjectId: data.subjectId
     });
+
+    for (const content of contents) {
+      if (content.type !== ContentType.PDF) continue;
+
+      logger.info('ContentService: Starting background CK Agent upload for bulk content', {
+        contentId: content.id,
+        businessId: batchContext.businessId,
+        courseId: batchContext.courseId,
+        subjectId: content.subjectId ?? data.subjectId,
+      });
+      void this.processAgentUpload({
+        contentId: content.id,
+        filePath: content.filePath,
+        businessId: batchContext.businessId,
+        courseId: batchContext.courseId,
+        subjectId: content.subjectId ?? data.subjectId,
+      });
+    }
+
     return contents.map((content) => ContentMapper.toResponse(content));
   }
-    private async processAgentUpload(params: {
+
+  private async processAgentUpload(params: {
     contentId: number;
     filePath: string;
     businessId: number;
