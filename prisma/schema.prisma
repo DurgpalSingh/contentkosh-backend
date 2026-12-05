@@ -39,6 +39,7 @@ model User {
   rolePermissions RolePermission[]
   refreshTokens   RefreshToken[]
   emailVerificationToken EmailVerificationToken?
+  pdfTextHighlights PdfTextHighlight[]
   contentUploads  Content[]        @relation("ContentUploader")
   contentUpdates  Content[]        @relation("ContentUpdater")
   teacher         Teacher?
@@ -128,6 +129,7 @@ model Business {
   subjectiveTests SubjectiveTest[]
   slugHistory   BusinessSlugHistory[]
   emailVerificationTokens EmailVerificationToken[]
+  pdfTextHighlights PdfTextHighlight[]
 
   @@map("business")
 }
@@ -400,6 +402,23 @@ model Content {
   @@index([batchId, status])
   @@index([uploadedBy])
   @@map("contents")
+}
+
+model PdfTextHighlight {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  businessId Int      @map("business_id")
+  contentId  Int      @map("content_id")
+  data       Json
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId, contentId])
+  @@index([businessId, contentId])
+  @@map("pdf_text_highlights")
 }
 
 enum TeacherStatus {
