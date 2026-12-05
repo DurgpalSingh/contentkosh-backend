@@ -1,8 +1,8 @@
-import 'dotenv/config';
 import 'reflect-metadata';
 import http from 'http';
 import express from 'express';
 import cors from 'cors';
+import dotenv from 'dotenv';
 import swaggerUi from 'swagger-ui-express';
 import { Server as SocketIOServer } from 'socket.io';
 import routes from './routes';
@@ -23,6 +23,9 @@ import { authenticate } from './middlewares/auth.middleware';
 import { authorizeUploadedFileAccess } from './middlewares/uploadedFileAccess.middleware';
 import { HTTP_HEADERS } from './constants/httpHeaders.constants';
 
+// Load environment variables
+dotenv.config();
+
 const app = express();
 
 async function start() {
@@ -40,7 +43,7 @@ async function start() {
       exposedHeaders: [HTTP_HEADERS.ACCEPT_RANGES, HTTP_HEADERS.CONTENT_RANGE],
     }));
     app.use(cookieParser());
-    app.use(express.json({ limit: '2mb' }));
+    app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     // Only email assets are public. Every other upload needs login and must belong to the viewer's business.
     app.use(FILE_STORAGE_CONFIG.publicAssetsUrlPrefix, express.static(FILE_STORAGE_CONFIG.publicAssetsDir));
@@ -101,7 +104,6 @@ async function start() {
 
     httpServer.listen(PORT, () => {
       logger.info(`Server is running on port ${PORT}`);
-      logger.info(`Application environment: ${config.server.appEnv}`);
       logger.info(`Health check: http://localhost:${PORT}/health`);
       logger.info(`API Base URL: http://localhost:${PORT}/api`);
       logger.info(`API Documentation: http://localhost:${PORT}/api-docs`);

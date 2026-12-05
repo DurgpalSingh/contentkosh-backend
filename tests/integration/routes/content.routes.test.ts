@@ -37,13 +37,6 @@ jest.mock('../../../src/services/content.service', () => {
     };
 });
 
-jest.mock('../../../src/services/pdfTextHighlight.service', () => ({
-    pdfTextHighlightService: {
-        getSnapshot: jest.fn().mockResolvedValue({ version: 1, pages: {} }),
-        saveSnapshot: jest.fn((_contentId: number, snapshot: unknown) => Promise.resolve(snapshot)),
-    },
-}));
-
 jest.mock('../../../src/utils/logger');
 
 // Mock Middlewares to bypass complex logic/dependencies
@@ -99,15 +92,9 @@ app.use(express.json());
 app.use('/api', contentRoutes);
 app.use(errorHandler);
 
-const { pdfTextHighlightService } = require('../../../src/services/pdfTextHighlight.service');
-
 describe('Content Routes Integration', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        pdfTextHighlightService.getSnapshot.mockResolvedValue({ version: 1, pages: {} });
-        pdfTextHighlightService.saveSnapshot.mockImplementation(
-            (_contentId: number, snapshot: unknown) => Promise.resolve(snapshot)
-        );
     });
 
     describe('POST /api/batches/:batchId/contents', () => {
@@ -175,30 +162,6 @@ describe('Content Routes Integration', () => {
             const res = await request(app).get('/api/contents/1');
 
             expect(res.status).toBe(200);
-        });
-    });
-
-    describe('PDF text highlights', () => {
-        it('should fetch saved highlights for a content item', async () => {
-            const res = await request(app).get('/api/contents/1/highlights');
-
-            expect(res.status).toBe(200);
-            expect(res.body.data).toEqual({ version: 1, pages: {} });
-        });
-
-        it('should save highlights for a content item', async () => {
-            const snapshot = {
-                version: 1,
-                pages: {
-                    '1': { textHash: 'ab12cd34', ranges: [{ start: 2, end: 8 }] },
-                },
-            };
-            const res = await request(app)
-                .put('/api/contents/1/highlights')
-                .send(snapshot);
-
-            expect(res.status).toBe(200);
-            expect(res.body.data).toEqual(snapshot);
         });
     });
 

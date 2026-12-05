@@ -7,7 +7,6 @@ import { ContentService } from '../services/content.service';
 import { AuthRequest } from '../dtos/auth.dto';
 import { handleControllerError } from '../utils/controllerErrorHandler';
 import { uploadsFileStorage } from '../services/fileStorage.service';
-import { pdfTextHighlightService } from '../services/pdfTextHighlight.service';
 
 export class ContentController {
   private contentService: ContentService;
@@ -115,26 +114,6 @@ export class ContentController {
 
     } catch (error) {
       handleControllerError(res, error, 'Failed to get content file', 'Error getting content file');
-    }
-  };
-
-  public getPdfTextHighlights = async (req: AuthRequest, res: Response) => {
-    try {
-      const contentId = ValidationUtils.validateId(req.params.contentId, 'Content ID');
-      const snapshot = await pdfTextHighlightService.getSnapshot(contentId, req.user!);
-      ApiResponseHandler.success(res, snapshot, 'PDF highlights fetched successfully');
-    } catch (error) {
-      handleControllerError(res, error, 'Failed to fetch PDF highlights', 'Error fetching PDF highlights');
-    }
-  };
-
-  public savePdfTextHighlights = async (req: AuthRequest, res: Response) => {
-    try {
-      const contentId = ValidationUtils.validateId(req.params.contentId, 'Content ID');
-      const snapshot = await pdfTextHighlightService.saveSnapshot(contentId, req.body, req.user!);
-      ApiResponseHandler.success(res, snapshot, 'PDF highlights saved successfully');
-    } catch (error) {
-      handleControllerError(res, error, 'Failed to save PDF highlights', 'Error saving PDF highlights');
     }
   };
 }

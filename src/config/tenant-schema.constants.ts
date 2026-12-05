@@ -14,7 +14,6 @@ export const PUBLIC_ONLY_MODELS = [
   { modelName: 'businessSlugHistory', tableName: 'business_slug_history' },
   { modelName: 'systemConfig', tableName: 'system_config' },
   { modelName: 'apiAuditLog', tableName: 'api_audit_logs' },
-  { modelName: 'pdfTextHighlight', tableName: 'pdf_text_highlights' },
 ] as const;
 
 export const PUBLIC_ONLY_TABLES: ReadonlySet<string> = new Set(
