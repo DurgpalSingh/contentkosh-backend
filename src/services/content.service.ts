@@ -82,6 +82,7 @@ export class ContentService {
         void this.processAgentUpload({
           contentId: content.id,
           filePath: data.filePath,
+          fileName: this.buildAgentFileName(data.title, data.filePath),
           businessId: batchContext.businessId,
           courseId: batchContext.courseId,
           subjectId: data.subjectId,
@@ -186,6 +187,7 @@ export class ContentService {
       void this.processAgentUpload({
         contentId: content.id,
         filePath: content.filePath,
+        fileName: this.buildAgentFileName(content.title, content.filePath),
         businessId: batchContext.businessId,
         courseId: batchContext.courseId,
         subjectId: content.subjectId ?? data.subjectId,
@@ -195,9 +197,52 @@ export class ContentService {
     return contents.map((content) => ContentMapper.toResponse(content));
   }
 
+  /** Name the agent stores as the document source, shown to students as the answer's source. */
+  private buildAgentFileName(title: string, filePath: string): string {
+    const extension = path.extname(filePath) || '.pdf';
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) return path.basename(filePath);
+    return trimmedTitle.toLowerCase().endsWith(extension.toLowerCase()) ? trimmedTitle : `${trimmedTitle}${extension}`;
+  }
+
+  /** Re-sends a PDF whose CK Agent upload failed. */
+  async retryAgentUpload(id: number, user: IUser): Promise<Content> {
+    logger.info('ContentService: Retrying CK Agent upload', { contentId: id, userId: user.id });
+
+    const content = await contentRepo.findContentById(id);
+    if (!content) {
+      throw new NotFoundError('Content not found');
+    }
+
+    const isPrivilegedUser = user.role === UserRole.ADMIN || user.role === UserRole.SUPERADMIN;
+    const isTeacherOwner = user.role === UserRole.TEACHER && content.uploadedBy === user.id;
+    if (!isPrivilegedUser && !isTeacherOwner) {
+      throw new ForbiddenError('You can only retry content you uploaded');
+    }
+    if (content.type !== ContentType.PDF || content.agentUploadStatus !== ContentAgentUploadStatus.FAILED) {
+      throw new BadRequestError('Only PDFs whose AI Agent upload failed can be retried');
+    }
+
+    const batchContext = await this.getBatchContext(content.batchId);
+    await contentRepo.updateAgentUploadStatus(id, batchContext.businessId, ContentAgentUploadStatus.PENDING);
+
+    void this.processAgentUpload({
+      contentId: id,
+      filePath: content.filePath,
+      fileName: this.buildAgentFileName(content.title, content.filePath),
+      businessId: batchContext.businessId,
+      courseId: batchContext.courseId,
+      subjectId: content.subjectId ?? undefined,
+    });
+
+    const refreshed = await contentRepo.findContentById(id);
+    return ContentMapper.toResponse(refreshed ?? { ...content, agentUploadStatus: ContentAgentUploadStatus.PENDING, agentUploadError: null });
+  }
+
   private async processAgentUpload(params: {
     contentId: number;
     filePath: string;
+    fileName: string;
     businessId: number;
     courseId: number;
     subjectId?: number | undefined;
@@ -228,6 +273,7 @@ export class ContentService {
         try {
           await this.aiKnowledgeBaseService.uploadPdfToKnowledgeBase({
             filePath: params.filePath,
+            originalFileName: params.fileName,
             businessId: params.businessId,
             courseId: params.courseId,
             subjectId,

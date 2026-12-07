@@ -104,6 +104,16 @@ export class ContentController {
     }
   };
 
+  public retryAgentUpload = async (req: AuthRequest, res: Response) => {
+    try {
+      const id = ValidationUtils.validateId(req.params.contentId, 'Content ID');
+      const content = await this.contentService.retryAgentUpload(id, req.user!);
+      ApiResponseHandler.success(res, content, 'AI Agent upload restarted');
+    } catch (error) {
+      handleControllerError(res, error, 'Failed to retry AI Agent upload', 'Error retrying AI Agent upload');
+    }
+  };
+
   public getContentFile = async (req: AuthRequest, res: Response) => {
     try {
       const id = ValidationUtils.validateId(req.params.contentId, 'Content ID');

@@ -352,4 +352,36 @@ router.delete(
   contentController.deleteContent
 );
 
+/**
+ * @swagger
+ * /api/contents/{contentId}/retry-agent-upload:
+ *   post:
+ *     summary: Retry a failed AI Agent upload for a PDF
+ *     tags: [Content]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: contentId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Upload restarted
+ *       400:
+ *         description: Content is not a failed PDF upload
+ *       403:
+ *         description: Insufficient permissions
+ *       404:
+ *         description: Content not found
+ */
+router.post(
+  '/contents/:contentId/retry-agent-upload',
+  authorize(UserRole.ADMIN, UserRole.TEACHER),
+  validateIdParam('contentId'),
+  authorizeContentAccess,
+  contentController.retryAgentUpload
+);
+
 export default router;
