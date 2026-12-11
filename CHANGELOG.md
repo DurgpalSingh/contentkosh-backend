@@ -1,5 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## Version [1.2.54] - content pdf highlight version 2
+**P.R Raised by** : shubh404-SE on **Date** : 2026-12-10
+
+### Added
+  - added a new feature to store content pdf highlight data in db, now user can highlight text in pdf and it will be stored in db and user can see his highlights when he open the pdf again. this is version 2 of content pdf highlight feature
 ## Version [1.2.53] - content pdf highlight data store in db
 **P.R Raised by** : shubh404-SE on **Date** : 2026-11-28
 
