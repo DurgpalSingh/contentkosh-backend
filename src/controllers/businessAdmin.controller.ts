@@ -5,7 +5,7 @@ import logger from '../utils/logger';
 import { BadRequestError } from '../errors/api.errors';
 import { BusinessAdminService } from '../services/businessAdmin.service';
 import { AuthRequest } from '../dtos/auth.dto';
-import { UpdateBusinessStatusDto } from '../dtos/businessAdmin.dto';
+import { UpdateBusinessStatusDto, UpdateCkAgentAccessDto } from '../dtos/businessAdmin.dto';
 import { setAccessTokenCookie } from '../utils/authCookies';
 
 function getBusinessIdFromParams(req: AuthRequest): number {
@@ -62,6 +62,19 @@ export const updateBusinessStatus = async (req: AuthRequest, res: Response, next
     ApiResponseHandler.success(res, business, 'Business status updated successfully');
   } catch (error) {
     logger.error(`Error updating status for business ${req.params.id}: ${error}`);
+    next(error);
+  }
+};
+
+export const updateCkAgentAccess = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const id = getBusinessIdFromParams(req);
+    const { enabled } = req.body as UpdateCkAgentAccessDto;
+    const business = await BusinessAdminService.updateCkAgentAccess(id, enabled);
+
+    ApiResponseHandler.success(res, business, 'CK Agent access updated successfully');
+  } catch (error) {
+    logger.error(`Error updating CK Agent access for business ${req.params.id}: ${error}`);
     next(error);
   }
 };

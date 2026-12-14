@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from '../config/database';
+import { getTenantPrisma, prisma } from '../config/database';
 import { ACTIVE_COURSE_WHERE, activeCourseWhereForBusiness } from '../constants/hierarchyFilters';
+import { getTenantSchemaNameForBusiness } from './crossSchema.repo';
 
 export interface CourseFindOptions {
   select?: Prisma.CourseSelect;
@@ -42,6 +43,16 @@ export async function findCoursesByExamId(examId: number, options: CourseFindOpt
     orderBy: options.orderBy || { name: 'asc' },
     ...otherOptions,
   });
+}
+
+export async function findCourseIdsByBusiness(businessId: number): Promise<number[]> {
+  const schemaName = await getTenantSchemaNameForBusiness(businessId);
+  const tenantPrisma = getTenantPrisma(schemaName);
+  const courses = await tenantPrisma.course.findMany({
+    where: activeCourseWhereForBusiness(businessId),
+    select: { id: true },
+  });
+  return courses.map((course) => course.id);
 }
 
 export async function updateCourse(id: number, data: Prisma.CourseUpdateInput) {

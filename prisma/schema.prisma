@@ -102,6 +102,7 @@ model Business {
   email         String?
   address       String?
   allowContentDownloads Boolean  @default(true) @map("allow_content_downloads")
+  ckAgentEnabled Boolean @default(true) @map("ck_agent_enabled")
   youtubeUrl    String?        @map("youtube_url")
   instagramUrl  String?        @map("instagram_url")
   linkedinUrl   String?        @map("linkedin_url")

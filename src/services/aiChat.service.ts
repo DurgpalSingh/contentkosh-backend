@@ -204,6 +204,10 @@ export class AIChatService {
   }
 
   private async validateStudentEnrollment(businessId: number, user: IUser): Promise<void> {
+    if (user.role === UserRole.SUPERADMIN) {
+      return;
+    }
+
     if (user.role !== UserRole.STUDENT || !user.businessId || user.businessId !== businessId) {
       throw new ForbiddenError('You do not have access to this course');
     }

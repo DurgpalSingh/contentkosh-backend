@@ -119,6 +119,13 @@ export async function updateBusinessStatus(id: number, data: UpdateBusinessStatu
   });
 }
 
+export function updateCkAgentAccess(id: number, enabled: boolean) {
+  return prisma.business.update({
+    where: { id },
+    data: { ckAgentEnabled: enabled },
+  });
+}
+
 /** Which business uses an uploaded logo (stored as `/uploads/business/<file>`). */
 export function findBusinessByLogoPath(logoPath: string) {
   return prisma.business.findFirst({

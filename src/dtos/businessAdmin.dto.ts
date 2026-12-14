@@ -1,4 +1,4 @@
-import { IsEnum, IsString, IsNotEmpty, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsString, IsNotEmpty, MaxLength, ValidateIf } from 'class-validator';
 import { BusinessStatus } from '@prisma/client';
 
 export class UpdateBusinessStatusDto {
@@ -10,4 +10,9 @@ export class UpdateBusinessStatusDto {
   @IsNotEmpty({ message: 'A reason is required to pause or delete a business' })
   @MaxLength(500)
   reason?: string;
+}
+
+export class UpdateCkAgentAccessDto {
+  @IsBoolean()
+  enabled!: boolean;
 }

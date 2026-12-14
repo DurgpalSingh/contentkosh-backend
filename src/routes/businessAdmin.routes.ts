@@ -3,11 +3,12 @@ import { UserRole } from '@prisma/client';
 import { authorize } from '../middlewares/auth.middleware';
 import { validateDto } from '../middlewares/validation/dto.middleware';
 import { validateIdParam } from '../middlewares/validation.middleware';
-import { UpdateBusinessStatusDto } from '../dtos/businessAdmin.dto';
+import { UpdateBusinessStatusDto, UpdateCkAgentAccessDto } from '../dtos/businessAdmin.dto';
 import {
   listBusinesses,
   getBusinessDetail,
   updateBusinessStatus,
+  updateCkAgentAccess,
   impersonateBusiness,
 } from '../controllers/businessAdmin.controller';
 
@@ -114,6 +115,45 @@ router.get('/businesses/:id', validateIdParam(), getBusinessDetail);
  *         description: Business not found
  */
 router.patch('/businesses/:id/status', validateIdParam(), validateDto(UpdateBusinessStatusDto), updateBusinessStatus);
+
+/**
+ * @swagger
+ * /api/superadmin/businesses/{id}/ck-agent:
+ *   patch:
+ *     summary: Enable or disable CK Agent for a business (Super Admin only)
+ *     tags: [SuperAdmin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [enabled]
+ *             properties:
+ *               enabled:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: CK Agent access updated successfully
+ *       400:
+ *         description: Invalid input data
+ *       404:
+ *         description: Business not found
+ */
+router.patch(
+  '/businesses/:id/ck-agent',
+  validateIdParam(),
+  validateDto(UpdateCkAgentAccessDto),
+  updateCkAgentAccess,
+);
 
 /**
  * @swagger

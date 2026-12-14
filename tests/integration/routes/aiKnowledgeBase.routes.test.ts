@@ -3,11 +3,15 @@ import request from 'supertest';
 import { UserRole } from '@prisma/client';
 
 var mockQueryKnowledgeBase: jest.Mock;
+var mockFindBusinessById: jest.Mock;
 
 jest.mock('../../../src/services/aiChat.service', () => ({
   aiChatService: {
     submitQuery: (...args: unknown[]) => mockQueryKnowledgeBase(...args),
   },
+}));
+jest.mock('../../../src/repositories/business.repo', () => ({
+  findBusinessById: (...args: unknown[]) => mockFindBusinessById(...args),
 }));
 jest.mock('../../../src/utils/logger');
 
@@ -32,6 +36,7 @@ describe('AI Knowledge Base Routes', () => {
     currentUser = { id: 1, email: 'student@test.com', role: UserRole.STUDENT, businessId: 1 };
     mockQueryKnowledgeBase = jest.fn();
     mockQueryKnowledgeBase.mockResolvedValue({ id: 5, status: 'PENDING', assistantResponse: null });
+    mockFindBusinessById = jest.fn().mockResolvedValue({ id: 1, ckAgentEnabled: true });
   });
 
   it('returns the pending chat for an authorized student', async () => {
@@ -59,6 +64,31 @@ describe('AI Knowledge Base Routes', () => {
       .send({ query: 'What is photosynthesis?' });
 
     expect(response.status).toBe(403);
+  });
+
+  it('rejects CK Agent requests when access is disabled for the business', async () => {
+    mockFindBusinessById.mockResolvedValue({ id: 1, ckAgentEnabled: false });
+
+    const response = await request(app)
+      .post('/api/business/1/ai/kb/query')
+      .send({ query: 'What is photosynthesis?' });
+
+    expect(response.status).toBe(403);
+    expect(mockQueryKnowledgeBase).not.toHaveBeenCalled();
+  });
+
+  it('allows a superadmin to query CK Agent when business access is disabled', async () => {
+    currentUser = { id: 9, email: 'admin@test.com', role: UserRole.SUPERADMIN };
+    mockFindBusinessById.mockResolvedValue({ id: 1, ckAgentEnabled: false });
+
+    const response = await request(app)
+      .post('/api/business/1/ai/kb/query')
+      .send({ query: 'What is photosynthesis?' });
+
+    expect(response.status).toBe(200);
+    expect(mockQueryKnowledgeBase).toHaveBeenCalledWith(
+      expect.objectContaining({ businessId: 1, user: currentUser }),
+    );
   });
 
   it('returns 400 for invalid payload', async () => {

@@ -95,6 +95,15 @@ export class BusinessAdminService {
     return updated;
   }
 
+  static async updateCkAgentAccess(id: number, enabled: boolean) {
+    const business = await businessRepo.findBusinessById(id);
+    if (!business) {
+      throw new NotFoundError('Business');
+    }
+
+    return businessRepo.updateCkAgentAccess(id, enabled);
+  }
+
   static async impersonate(businessId: number, actor: { id: number; email: string }) {
     const business = await businessRepo.findBusinessById(businessId);
     if (!business) {

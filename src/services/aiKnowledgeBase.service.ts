@@ -6,6 +6,7 @@ import { IUser } from '../dtos/auth.dto';
 import { KnowledgeBaseQueryResponse } from '../dtos/ai.dto';
 import { AiAgentClient, aiAgentClient, aiAgentQueryClient } from './aiAgent.client';
 import * as batchRepo from '../repositories/batch.repo';
+import * as courseRepo from '../repositories/course.repo';
 import logger from '../utils/logger';
 
 interface AgentUploadResponse {
@@ -102,6 +103,10 @@ export class AiKnowledgeBaseService {
   }
 
   private async resolveEnrolledCourseIds(businessId: number, user: IUser): Promise<number[]> {
+    if (user.role === UserRole.SUPERADMIN) {
+      return courseRepo.findCourseIdsByBusiness(businessId);
+    }
+
     if (user.role !== UserRole.STUDENT || !user.businessId || user.businessId !== businessId) {
       throw new ForbiddenError('You do not have access to this knowledge base');
     }

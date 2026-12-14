@@ -339,6 +339,10 @@ export const swaggerSchemas = {
         format: 'email',
         description: 'Contact email address'
       },
+      ckAgentEnabled: {
+        type: 'boolean',
+        description: 'Whether CK Agent is enabled for this business'
+      },
       address: {
         type: 'string',
         description: 'Physical address of the institute'

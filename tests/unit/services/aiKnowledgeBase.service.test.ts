@@ -1,9 +1,11 @@
 import { ContentType, UserRole } from '@prisma/client';
 import { AiKnowledgeBaseService } from '../../../src/services/aiKnowledgeBase.service';
 import * as batchRepo from '../../../src/repositories/batch.repo';
+import * as courseRepo from '../../../src/repositories/course.repo';
 import { promises as fs } from 'fs';
 
 jest.mock('../../../src/repositories/batch.repo');
+jest.mock('../../../src/repositories/course.repo');
 jest.mock('../../../src/utils/logger');
 
 describe('AiKnowledgeBaseService', () => {
@@ -100,6 +102,27 @@ describe('AiKnowledgeBaseService', () => {
     });
 
     expect(result).toEqual({ answer: 'Answer' });
+    expect(agentClient.postJson).toHaveBeenCalledWith('/llm/kb/query', {
+      job_id: 'job-1',
+      business_id: '1',
+      course_ids: ['2', '5'],
+      query: 'Explain this',
+    });
+  });
+
+  it('allows superadmins to query all active courses for the selected business', async () => {
+    (courseRepo.findCourseIdsByBusiness as jest.Mock).mockResolvedValue([2, 5]);
+    agentClient.postJson.mockResolvedValue({ answer: 'Answer' });
+    const service = new AiKnowledgeBaseService(agentClient as any, agentClient as any);
+
+    await service.queryKnowledgeBase({
+      businessId: 1,
+      query: 'Explain this',
+      jobId: 'job-1',
+      user: { id: 9, email: 'admin@test.com', role: UserRole.SUPERADMIN },
+    });
+
+    expect(courseRepo.findCourseIdsByBusiness).toHaveBeenCalledWith(1);
     expect(agentClient.postJson).toHaveBeenCalledWith('/llm/kb/query', {
       job_id: 'job-1',
       business_id: '1',
