@@ -25,7 +25,8 @@ export class PdfTextHighlightService {
     const businessId = getContentBusinessId(user);
     const snapshot = validatePdfTextHighlightSnapshot(value);
 
-    if (Object.keys(snapshot.pages).length === 0) {
+    const hasUnmatched = snapshot.version === 2 && Object.keys(snapshot.unmatched ?? {}).length > 0;
+    if (Object.keys(snapshot.pages).length === 0 && !hasUnmatched) {
       await pdfTextHighlightRepo.deletePdfTextHighlight(user.id, businessId, contentId);
       return snapshot;
     }
