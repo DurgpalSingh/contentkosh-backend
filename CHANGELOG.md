@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## Version [1.2.55] - Api to get bussiness details by slug
+**P.R Raised by** : shubh404-SE on **Date** : 2026-12-14
+
+### Added
+  - added a new api to get bussiness details by slug for login page.
+---
 ## Version [1.2.54] - content pdf highlight version 2
 **P.R Raised by** : shubh404-SE on **Date** : 2026-12-10
 

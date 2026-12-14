@@ -1,7 +1,28 @@
 import { Router } from 'express';
-import { checkBusinessSlug } from '../controllers/business.controller';
+import { checkBusinessSlug, getBusinessLoginBrandingBySlug } from '../controllers/business.controller';
 
 const router = Router();
+
+/**
+ * @swagger
+ * /api/business/slug/{slug}/login-branding:
+ *   get:
+ *     summary: Get public login branding by business slug
+ *     tags: [Business]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Business Slug
+ *     responses:
+ *       200:
+ *         description: Business name, slug, and logo fetched successfully
+ *       404:
+ *         description: Business not found
+ */
+router.get('/slug/:slug/login-branding', getBusinessLoginBrandingBySlug);
 
 /**
  * @swagger
