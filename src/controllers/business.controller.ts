@@ -68,6 +68,30 @@ export const getBusinessBySlug = async (req: Request, res: Response, next: NextF
   }
 };
 
+export const getBusinessLoginBrandingBySlug = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { slug } = req.params;
+    logger.info(`Fetching public login branding for business slug: ${slug}`);
+    if (!slug) {
+      throw new BadRequestError('Slug is required');
+    }
+    const business = await BusinessService.getBusinessBySlug(slug);
+    ApiResponseHandler.success(
+      res,
+      {
+        instituteName: business.instituteName,
+        slug: business.slug,
+        logo: business.logo,
+        tagline: business.tagline,
+      },
+      'Business login branding fetched successfully',
+    );
+  } catch (error) {
+    logger.error(`Error fetching public login branding for business slug ${req.params.slug}: ${error}`);
+    next(error);
+  }
+};
+
 export const checkBusinessSlug = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { slug } = req.params;
