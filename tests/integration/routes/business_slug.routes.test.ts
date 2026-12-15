@@ -1,6 +1,7 @@
 import request from 'supertest';
 import express from 'express';
 import businessRoutes from '../../../src/routes/business.routes';
+import publicBusinessRoutes from '../../../src/routes/business.public.routes';
 import { errorHandler } from '../../../src/middlewares/error.middleware';
 import { NotFoundError } from '../../../src/errors/api.errors';
 
@@ -30,6 +31,11 @@ app.use(express.json());
 app.use(authenticate);
 app.use('/api/business', businessRoutes);
 app.use(errorHandler);
+
+const publicApp = express();
+publicApp.use(express.json());
+publicApp.use('/api/business', publicBusinessRoutes);
+publicApp.use(errorHandler);
 
 describe('Business Slug Integration', () => {
     beforeEach(() => {
@@ -95,6 +101,29 @@ describe('Business Slug Integration', () => {
             const res = await request(app).get('/api/business/slug/non-existent');
 
             expect(res.status).toBe(404);
+        });
+    });
+
+    describe('GET /api/business/slug/:slug/login-branding', () => {
+        it('should expose only the branding fields without authentication', async () => {
+            (BusinessService.getBusinessBySlug as jest.Mock).mockResolvedValue({
+                id: 1,
+                instituteName: 'Test Institute',
+                slug: 'test-institute',
+                logo: 'https://example.com/logo.png',
+                tagline: 'Learn with confidence',
+                schemaName: 'private_schema',
+            });
+
+            const res = await request(publicApp).get('/api/business/slug/test-institute/login-branding');
+
+            expect(res.status).toBe(200);
+            expect(res.body.data).toEqual({
+                instituteName: 'Test Institute',
+                slug: 'test-institute',
+                logo: 'https://example.com/logo.png',
+                tagline: 'Learn with confidence',
+            });
         });
     });
 });
