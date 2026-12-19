@@ -35,9 +35,11 @@ const absoluteUploadFolderDir = (folder: UploadFolderName): string => path.resol
 export const FILE_STORAGE_CONFIG = {
   uploadsRootDir: path.resolve(process.cwd(), UPLOADS_FOLDER_NAME),
   publicAssetsDir: absoluteUploadFolderDir(UPLOAD_FOLDERS.publicAssets),
+  publicBusinessLogosDir: absoluteUploadFolderDir(UPLOAD_FOLDERS.businessLogos),
   /** Multer writes uploads here first when they need conversion or validation before their final key. */
   uploadsTempDir: absoluteUploadFolderDir(UPLOAD_FOLDERS.temporaryUploads),
   publicUrlPrefix: `/${UPLOADS_FOLDER_NAME}`,
   publicAssetsUrlPrefix: `/${UPLOADS_FOLDER_NAME}/${UPLOAD_FOLDERS.publicAssets}`,
+  publicBusinessLogosUrlPrefix: `/${UPLOADS_FOLDER_NAME}/${UPLOAD_FOLDERS.businessLogos}`,
   uploadFolders: UPLOAD_FOLDERS,
 } as const;
