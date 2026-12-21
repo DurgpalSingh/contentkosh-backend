@@ -45,6 +45,11 @@ async function start() {
     // Only email assets are public. Every other upload needs login and must belong to the viewer's business.
     app.use(FILE_STORAGE_CONFIG.publicAssetsUrlPrefix, express.static(FILE_STORAGE_CONFIG.publicAssetsDir));
     app.use(
+      FILE_STORAGE_CONFIG.publicBusinessLogosUrlPrefix,
+      express.static(FILE_STORAGE_CONFIG.publicBusinessLogosDir),
+    );
+    // All remaining uploads require login and must belong to the viewer's business.
+    app.use(
       FILE_STORAGE_CONFIG.publicUrlPrefix,
       authenticate,
       authorizeUploadedFileAccess,

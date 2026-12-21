@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## Version [1.2.56] - bussiness logo public
+**P.R Raised by** : shubh404-SE on **Date** : 2026-12-19
+
+### changed 
+  - added bussiness logic route in public.
+---
 ## Version [1.2.55] - Api to get bussiness details by slug
 **P.R Raised by** : shubh404-SE on **Date** : 2026-12-14
 
