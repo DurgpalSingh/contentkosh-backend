@@ -226,14 +226,13 @@ describe('Auth Routes', () => {
             (AuthService.verifyEmail as jest.Mock).mockResolvedValue({
                 alreadyVerified: false,
                 slug: 'test-institute',
-                email: 'test@test.com',
                 tokens: { accessToken: 'jwt-access-token', refreshToken: 'jwt-refresh-token' },
             });
 
             const res = await request(app).post('/auth/verify-email').send({ token: 'raw-token' });
 
             expect(res.status).toBe(200);
-            expect(res.body.data).toMatchObject({ autoLogin: true, slug: 'test-institute', email: 'test@test.com' });
+            expect(res.body.data).toMatchObject({ autoLogin: true, slug: 'test-institute' });
             // Tokens only travel in httpOnly cookies
             expect(res.body.data).not.toHaveProperty('tokens');
             expect(res.headers['set-cookie']).toBeDefined();
@@ -244,13 +243,12 @@ describe('Auth Routes', () => {
             (AuthService.verifyEmail as jest.Mock).mockResolvedValue({
                 alreadyVerified: false,
                 slug: 'vidit-publication',
-                email: 'guest@test.com',
             });
 
             const res = await request(app).post('/auth/verify-email').send({ token: 'raw-token' });
 
             expect(res.status).toBe(200);
-            expect(res.body.data).toMatchObject({ alreadyVerified: false, autoLogin: false, email: 'guest@test.com' });
+            expect(res.body.data).toMatchObject({ alreadyVerified: false, autoLogin: false });
             expect(res.headers['set-cookie']).toBeUndefined();
         });
 
@@ -258,13 +256,12 @@ describe('Auth Routes', () => {
             (AuthService.verifyEmail as jest.Mock).mockResolvedValue({
                 alreadyVerified: true,
                 slug: 'test-institute',
-                email: 'test@test.com',
             });
 
             const res = await request(app).post('/auth/verify-email').send({ token: 'raw-token' });
 
             expect(res.status).toBe(200);
-            expect(res.body.data).toMatchObject({ alreadyVerified: true, autoLogin: false, email: 'test@test.com' });
+            expect(res.body.data).toMatchObject({ alreadyVerified: true, autoLogin: false });
             expect(res.headers['set-cookie']).toBeUndefined();
         });
 

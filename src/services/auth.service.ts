@@ -202,7 +202,7 @@ export class AuthService {
     const { user, business } = verification;
     if (user.emailVerified) {
       logger.info(`Verify skipped: already verified`, { userId: user.id });
-      return { alreadyVerified: true, slug: business.slug, email: user.email };
+      return { alreadyVerified: true, slug: business.slug };
     }
     if (new Date() > verification.expiresAt) {
       logger.warn(`Verify rejected: link expired`, { userId: user.id });
@@ -221,14 +221,14 @@ export class AuthService {
 
     const tokens = await this.issueInstituteOwnerSession(user, activeBusiness);
     logger.info(`Institute owner verified and logged in`, { userId: user.id, businessId: activeBusiness.id });
-    return { alreadyVerified: false, slug: activeBusiness.slug, email: user.email, tokens };
+    return { alreadyVerified: false, slug: activeBusiness.slug, tokens };
   }
 
   private static async verifyGuest(user: VerifiedUser, business: Business): Promise<VerifyEmailResponse> {
     await this.markEmailVerified(user.id);
 
     logger.info(`Guest email verified`, { userId: user.id, businessId: business.id });
-    return { alreadyVerified: false, slug: business.slug, email: user.email };
+    return { alreadyVerified: false, slug: business.slug };
   }
 
   private static async markEmailVerified(userId: number) {

@@ -59,9 +59,8 @@ router.post('/signup', validateDto(RegisterRequest), register);
  *     description: >
  *       For a new institute owner the first use sets up the institute and logs the user in
  *       (auth cookies are set, `autoLogin: true`). For guests it only verifies. A link that
- *       was already used returns `alreadyVerified: true` without logging in. The response
- *       includes the verified email so the client can suppress stale resend controls. Links
- *       expire after 2 minutes.
+ *       was already used returns `alreadyVerified: true` without logging in. Links expire
+ *       after 2 minutes.
  *     tags: [Auth]
  *     requestBody:
  *       required: true

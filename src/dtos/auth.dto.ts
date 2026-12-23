@@ -105,7 +105,6 @@ export interface RegisterResponse {
 export interface VerifyEmailResponse {
     alreadyVerified: boolean;
     slug: string | null;
-    email: string;
     /** Present only when this call logged in a new institute owner. */
     tokens?: { accessToken: string; refreshToken: string };
 }
