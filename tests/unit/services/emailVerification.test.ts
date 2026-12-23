@@ -176,7 +176,7 @@ describe('Email verification', () => {
 
       expect(BusinessService.provisionPendingBusiness).toHaveBeenCalledWith(pendingBusiness, 1);
       expect(userRepo.updateUser).toHaveBeenCalledWith(1, { emailVerified: true });
-      expect(result).toMatchObject({ alreadyVerified: false, slug: 'test-institute' });
+      expect(result).toMatchObject({ alreadyVerified: false, slug: 'test-institute', email: 'owner@test.com' });
       expect(result.tokens).toEqual({ accessToken: expect.any(String), refreshToken: expect.any(String) });
     });
 
@@ -205,7 +205,7 @@ describe('Email verification', () => {
 
       const result = await AuthService.verifyEmail('good');
 
-      expect(result).toEqual({ alreadyVerified: false, slug: 'vidit' });
+      expect(result).toEqual({ alreadyVerified: false, slug: 'vidit', email: 'g@test.com' });
       expect(userRepo.updateUser).toHaveBeenCalledWith(5, { emailVerified: true });
       expect(BusinessService.provisionPendingBusiness).not.toHaveBeenCalled();
       expect(refreshTokenRepo.createRefreshToken).not.toHaveBeenCalled();
@@ -218,7 +218,7 @@ describe('Email verification', () => {
 
       const result = await AuthService.verifyEmail('used');
 
-      expect(result).toEqual({ alreadyVerified: true, slug: 'test-institute' });
+      expect(result).toEqual({ alreadyVerified: true, slug: 'test-institute', email: 'owner@test.com' });
       expect(BusinessService.provisionPendingBusiness).not.toHaveBeenCalled();
       expect(refreshTokenRepo.createRefreshToken).not.toHaveBeenCalled();
     });

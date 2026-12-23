@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## Version [1.2.57] - resed verify mail issue fixed
+**P.R Raised by** : shubh404-SE on **Date** : 2026-12-23
+
+### changed
+  - fixed reset verify mail issue, now user can reset his email verification link.
+---
 ## Version [1.2.56] - bussiness logo public
 **P.R Raised by** : shubh404-SE on **Date** : 2026-12-19
 
